@@ -1,10 +1,10 @@
 const PHONE='963992089653';
-const CATS={doors:'الأبواب',windows:'الشبابيك والحمايات',rails:'الدرابزين',tanks:'الخزانات',extra:'إضافات'};
+const CATS={doors:'الأبواب',windows:'الشبابيك والحمايات',rails:'الدرابزين',tanks:'مظلات القرميد',extra:'إضافات'};
 const svg=p=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICONS={doors:svg('<path d="M12 43V16a12 12 0 0 1 24 0v27M7 43h34M24 4v39"/><path d="M20 27v3M28 27v3"/>'),
 windows:svg('<rect x="7" y="8" width="34" height="32" rx="2"/><path d="M18 8v32M30 8v32M7 24h34"/>'),
 rails:svg('<path d="M5 12h38M5 39h38M11 12v27M20 12v27M28 12v27M37 12v27"/>'),
-tanks:svg('<ellipse cx="24" cy="10" rx="14" ry="5"/><path d="M10 10v24c0 7 28 7 28 0V10M10 22c0 7 28 7 28 0M14 39v5M34 39v5"/>'),
+tanks:svg('<path d="M4 22L24 8l20 14H4z"/><path d="M8 22q4 5 8 0q4 5 8 0q4 5 8 0q4 5 8 0M12 26v16M36 26v16"/>'),
 extra:svg('<circle cx="24" cy="24" r="18"/><path d="M24 15v18M15 24h18"/>')};
 const C=window.CONFIG, ONLINE=!!(C.owner&&C.repo);
 const API=`https://api.github.com/repos/${C.owner}/${C.repo}/contents/`, RAW=`https://raw.githubusercontent.com/${C.owner}/${C.repo}/main/`;

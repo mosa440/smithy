@@ -9,6 +9,7 @@ extra:svg('<circle cx="24" cy="24" r="18"/><path d="M24 15v18M15 24h18"/>')};
 const C=window.CONFIG, ONLINE=!!(C.owner&&C.repo);
 const API=`https://api.github.com/repos/${C.owner}/${C.repo}/contents/`, RAW=`https://raw.githubusercontent.com/${C.owner}/${C.repo}/main/`;
 const CDN=`https://cdn.jsdelivr.net/gh/${C.owner}/${C.repo}@main/`;
+const SITE=`https://${C.owner}.github.io/${C.repo}/`;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>localStorage.setItem(k,v);
 let items=JSON.parse(get('items')||'[]'), view={p:'home'}, busy=false;
@@ -16,7 +17,7 @@ const $=id=>document.getElementById(id), m=$('m');
 const admin=()=>ONLINE?!!get('token'):get('demo')==='1';
 function show(im,i){
   if(i.data){im.src=i.data;return}
-  const l=[RAW+i.file,CDN+i.file];if(location.protocol.startsWith('http'))l.push(i.file);
+  const l=[SITE+i.file,CDN+i.file,RAW+i.file];
   let n=0,t;const next=()=>{clearTimeout(t);if(n<l.length){im.src=l[n++];if(n<l.length)t=setTimeout(next,12000)}};
   im.onload=()=>clearTimeout(t);im.onerror=next;next()}
 async function pull(url,opt){
@@ -24,8 +25,7 @@ async function pull(url,opt){
   try{const r=await fetch(url,Object.assign({cache:'no-store',signal:a.signal},opt));if(!r.ok)throw new Error(r.status);
     const j=await r.json();if(!Array.isArray(j))throw new Error('bad');return j}finally{clearTimeout(t)}}
 async function publicList(){
-  const q='?t='+Date.now(),l=[[RAW+'catalog.json'+q],[API+'catalog.json'+q,{headers:{Accept:'application/vnd.github.raw+json'}}],[CDN+'catalog.json']];
-  if(location.protocol.startsWith('http'))l.unshift(['catalog.json'+q]);
+  const q='?t='+Date.now(),l=[[SITE+'catalog.json'+q],[RAW+'catalog.json'+q],[API+'catalog.json'+q,{headers:{Accept:'application/vnd.github.raw+json'}}],[CDN+'catalog.json']];
   for(const [u,o] of l){try{return await pull(u,o)}catch(e){}}
   throw new Error('offline')}
 function say(t){const e=$('msg');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>e.style.display='none',3500)}
@@ -69,7 +69,7 @@ function render(){
     const nav=el('div','grid nav'),pv=el('button','','→ السابق',()=>step(-1)),nx=el('button','','التالي ←',()=>step(1));
     pv.disabled=n<=0;nx.disabled=n>=list.length-1;nav.append(pv,nx);
     m.append(el('h2','',CATS[i.cat]+' — رقم '+i.num),im,nav,
-      el('button','wide wa','أعجبني هذا، راسلنا على واتساب',()=>wa(`مرحبا، أعجبني من قسم ${CATS[i.cat]} رقم ${i.num}${i.file?'\n'+CDN+i.file:''}`)));
+      el('button','wide wa','أعجبني هذا، راسلنا على واتساب',()=>wa(`مرحبا، أعجبني من قسم ${CATS[i.cat]} رقم ${i.num}${i.file?'\n'+SITE+i.file:''}`)));
     if(admin())m.append(el('button','wide del','حذف الصورة',()=>{if(del.armed===i.id)del(i);else{del.armed=i.id;say('اضغط «حذف» مرة ثانية للتأكيد')}}));
   }
 }

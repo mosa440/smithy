@@ -8,12 +8,26 @@ tanks:svg('<path d="M4 22L24 8l20 14H4z"/><path d="M8 22q4 5 8 0q4 5 8 0q4 5 8 0
 extra:svg('<circle cx="24" cy="24" r="18"/><path d="M24 15v18M15 24h18"/>')};
 const C=window.CONFIG, ONLINE=!!(C.owner&&C.repo);
 const API=`https://api.github.com/repos/${C.owner}/${C.repo}/contents/`, RAW=`https://raw.githubusercontent.com/${C.owner}/${C.repo}/main/`;
+const CDN=`https://cdn.jsdelivr.net/gh/${C.owner}/${C.repo}@main/`;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>localStorage.setItem(k,v);
 let items=JSON.parse(get('items')||'[]'), view={p:'home'}, busy=false;
 const $=id=>document.getElementById(id), m=$('m');
 const admin=()=>ONLINE?!!get('token'):get('demo')==='1';
-const src=i=>i.data||RAW+i.file;
+function show(im,i){
+  if(i.data){im.src=i.data;return}
+  const l=[RAW+i.file,CDN+i.file];if(location.protocol.startsWith('http'))l.push(i.file);
+  let n=0,t;const next=()=>{clearTimeout(t);if(n<l.length){im.src=l[n++];if(n<l.length)t=setTimeout(next,12000)}};
+  im.onload=()=>clearTimeout(t);im.onerror=next;next()}
+async function pull(url,opt){
+  const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);
+  try{const r=await fetch(url,Object.assign({cache:'no-store',signal:a.signal},opt));if(!r.ok)throw new Error(r.status);
+    const j=await r.json();if(!Array.isArray(j))throw new Error('bad');return j}finally{clearTimeout(t)}}
+async function publicList(){
+  const q='?t='+Date.now(),l=[[RAW+'catalog.json'+q],[API+'catalog.json'+q,{headers:{Accept:'application/vnd.github.raw+json'}}],[CDN+'catalog.json']];
+  if(location.protocol.startsWith('http'))l.unshift(['catalog.json'+q]);
+  for(const [u,o] of l){try{return await pull(u,o)}catch(e){}}
+  throw new Error('offline')}
 function say(t){const e=$('msg');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>e.style.display='none',3500)}
 function el(tag,cls,text,fn){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(fn)e.onclick=fn;return e}
 function go(v){view=v;render();scrollTo(0,0)}
@@ -44,10 +58,10 @@ function render(){
       m.append(f,el('button','wide gold','＋ إضافة صور',()=>{picking=view.c;put('picking',picking);window.Android?Android.pick():f.click()}),el('p','note',''));
     }
     const g=el('div','grid'),list=items.filter(i=>i.cat===view.c).reverse();
-    for(const i of list){const d=el('div','card','',()=>go({p:'item',i}));const im=el('img');im.src=src(i);im.loading='lazy';d.append(im,el('p','','رقم '+i.num));g.append(d)}
+    for(const i of list){const d=el('div','card','',()=>go({p:'item',i}));const im=el('img');im.loading='lazy';show(im,i);d.append(im,el('p','','رقم '+i.num));g.append(d)}
     m.append(g);if(!list.length)m.append(el('p','note','لا توجد صور بعد'));
   }else{
-    const i=view.i,im=el('img','full');im.src=src(i);
+    const i=view.i,im=el('img','full');show(im,i);
     const list=items.filter(x=>x.cat===i.cat).reverse(),n=list.findIndex(x=>x.id===i.id);
     const step=d=>{const t=list[n+d];if(t){view={p:'item',i:t};render()}};
     let x0=null,y0;im.ontouchstart=e=>{x0=e.touches.length===1?e.touches[0].clientX:null;y0=e.touches[0].clientY};
@@ -55,7 +69,7 @@ function render(){
     const nav=el('div','grid nav'),pv=el('button','','→ السابق',()=>step(-1)),nx=el('button','','التالي ←',()=>step(1));
     pv.disabled=n<=0;nx.disabled=n>=list.length-1;nav.append(pv,nx);
     m.append(el('h2','',CATS[i.cat]+' — رقم '+i.num),im,nav,
-      el('button','wide wa','أعجبني هذا، راسلنا على واتساب',()=>wa(`مرحبا، أعجبني من قسم ${CATS[i.cat]} رقم ${i.num}${i.file?'\n'+RAW+i.file:''}`)));
+      el('button','wide wa','أعجبني هذا، راسلنا على واتساب',()=>wa(`مرحبا، أعجبني من قسم ${CATS[i.cat]} رقم ${i.num}${i.file?'\n'+CDN+i.file:''}`)));
     if(admin())m.append(el('button','wide del','حذف الصورة',()=>{if(del.armed===i.id)del(i);else{del.armed=i.id;say('اضغط «حذف» مرة ثانية للتأكيد')}}));
   }
 }
@@ -94,6 +108,6 @@ async function del(i){
 async function load(){
   if(!ONLINE)return;
   try{if(admin()){const c=await gh('catalog.json');items=c?JSON.parse(unb64(c.content)):[]}
-    else{const r=await fetch(RAW+'catalog.json?t='+Date.now(),{cache:'no-store'});if(r.status===404)items=[];else if(r.ok)items=await r.json();else return}
+    else items=await publicList();
     put('items',JSON.stringify(items));render()}catch(e){say('لا يوجد اتصال، تظهر آخر نسخة محفوظة')}}
 render();load();
